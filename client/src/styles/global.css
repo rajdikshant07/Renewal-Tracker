@@ -231,6 +231,7 @@ a:hover {
 
 .renewals-table {
   width: 100%;
+  min-width: 720px;
   border-collapse: collapse;
   font-size: 0.92rem;
 }
@@ -531,6 +532,12 @@ a:hover {
   text-decoration: none;
 }
 
+.btn:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
 .btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
@@ -655,6 +662,11 @@ a:hover {
   font-size: 0.94rem;
 }
 
+.modal-alert {
+  margin-top: 0.9rem;
+  margin-bottom: 0;
+}
+
 .modal-actions {
   margin-top: 1.25rem;
   display: flex;
@@ -683,12 +695,20 @@ a:hover {
     padding: 1.25rem;
   }
 
+  .page-header .btn {
+    width: 100%;
+  }
+
   .navbar-user {
     display: none;
   }
 
   .summary-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .summary-value {
+    font-size: 1.3rem;
   }
 
   .toolbar {
@@ -714,5 +734,11 @@ a:hover {
   .pagination {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+@media (max-width: 400px) {
+  .summary-grid {
+    grid-template-columns: 1fr;
   }
 }

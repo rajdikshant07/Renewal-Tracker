@@ -28,7 +28,14 @@ export default function RenewalFormPage() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (!isEdit) return undefined;
+    if (!isEdit) {
+      setForm(EMPTY_FORM);
+      setFields({});
+      setError('');
+      setLoadError('');
+      setLoading(false);
+      return undefined;
+    }
 
     let cancelled = false;
     async function loadRenewal() {

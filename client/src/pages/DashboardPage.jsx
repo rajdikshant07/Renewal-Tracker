@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { renewalsApi } from '../api/client.js';
 import Navbar from '../components/Navbar.jsx';
@@ -36,31 +36,44 @@ export default function DashboardPage() {
 
   const [renewingId, setRenewingId] = useState('');
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteError, setDeleteError] = useState('');
   const [deleting, setDeleting] = useState(false);
 
+  const listRequestIdRef = useRef(0);
+  const summaryRequestIdRef = useRef(0);
+
   useEffect(() => {
+    const trimmed = searchInput.trim();
+    if (trimmed === search) return undefined;
+
     const timer = setTimeout(() => {
-      setSearch(searchInput.trim());
+      setSearch(trimmed);
       setPage(1);
     }, 300);
     return () => clearTimeout(timer);
-  }, [searchInput]);
+  }, [searchInput, search]);
 
   const fetchSummary = useCallback(async () => {
+    const requestId = ++summaryRequestIdRef.current;
     setSummaryLoading(true);
     try {
       const res = await renewalsApi.summary();
-      setSummary(res.data);
+      if (requestId === summaryRequestIdRef.current) {
+        setSummary(res.data);
+      }
     } catch (err) {
-      if (err.status !== 401) {
+      if (requestId === summaryRequestIdRef.current && err.status !== 401) {
         setError(err.message || 'Could not load summary.');
       }
     } finally {
-      setSummaryLoading(false);
+      if (requestId === summaryRequestIdRef.current) {
+        setSummaryLoading(false);
+      }
     }
   }, []);
 
   const fetchRenewals = useCallback(async () => {
+    const requestId = ++listRequestIdRef.current;
     setListLoading(true);
     setError('');
     try {
@@ -73,14 +86,21 @@ export default function DashboardPage() {
         page,
         limit: PAGE_LIMIT,
       });
-      setRenewals(res.data);
-      setMeta(res.meta);
+      if (requestId === listRequestIdRef.current) {
+        setRenewals(res.data);
+        setMeta(res.meta);
+        if (res.meta.total > 0 && res.meta.page > res.meta.totalPages) {
+          setPage(res.meta.totalPages);
+        }
+      }
     } catch (err) {
-      if (err.status !== 401) {
+      if (requestId === listRequestIdRef.current && err.status !== 401) {
         setError(err.message || 'Could not load renewals.');
       }
     } finally {
-      setListLoading(false);
+      if (requestId === listRequestIdRef.current) {
+        setListLoading(false);
+      }
     }
   }, [search, typeFilter, statusFilter, sort, order, page]);
 
@@ -124,6 +144,7 @@ export default function DashboardPage() {
   async function handleConfirmDelete() {
     if (!deleteTarget) return;
     setError('');
+    setDeleteError('');
     setFeedback('');
     setDeleting(true);
     try {
@@ -140,7 +161,7 @@ export default function DashboardPage() {
       }
     } catch (err) {
       if (err.status !== 401) {
-        setError(err.message || 'Could not delete renewal.');
+        setDeleteError(err.message || 'Could not delete renewal.');
       }
     } finally {
       setDeleting(false);
@@ -361,7 +382,10 @@ export default function DashboardPage() {
                             <button
                               type="button"
                               className="btn btn-danger-outline btn-sm"
-                              onClick={() => setDeleteTarget(item)}
+                              onClick={() => {
+                                setDeleteError('');
+                                setDeleteTarget(item);
+                              }}
                             >
                               Delete
                             </button>
@@ -413,11 +437,15 @@ export default function DashboardPage() {
             ? `Are you sure you want to delete "${deleteTarget.name}"? This cannot be undone.`
             : ''
         }
+        error={deleteError}
         confirmLabel="Delete"
         busy={deleting}
         onConfirm={handleConfirmDelete}
         onCancel={() => {
-          if (!deleting) setDeleteTarget(null);
+          if (!deleting) {
+            setDeleteError('');
+            setDeleteTarget(null);
+          }
         }}
       />
     </div>

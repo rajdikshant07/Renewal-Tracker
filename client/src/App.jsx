@@ -58,7 +58,7 @@ export default function App() {
         path="/renewals/new"
         element={
           <ProtectedRoute>
-            <RenewalFormPage />
+            <RenewalFormPage key="new" />
           </ProtectedRoute>
         }
       />
@@ -66,7 +66,7 @@ export default function App() {
         path="/renewals/:id/edit"
         element={
           <ProtectedRoute>
-            <RenewalFormPage />
+            <RenewalFormPage key="edit" />
           </ProtectedRoute>
         }
       />

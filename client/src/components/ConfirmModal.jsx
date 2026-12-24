@@ -4,6 +4,7 @@ export default function ConfirmModal({
   open,
   title,
   message,
+  error = '',
   confirmLabel = 'Delete',
   busy = false,
   onConfirm,
@@ -42,6 +43,11 @@ export default function ConfirmModal({
       >
         <h2 id="confirm-modal-title">{title}</h2>
         <p>{message}</p>
+        {error && (
+          <div className="alert alert-error modal-alert" role="alert">
+            <span>{error}</span>
+          </div>
+        )}
         <div className="modal-actions">
           <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={busy}>
             Cancel
