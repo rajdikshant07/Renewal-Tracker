@@ -2,7 +2,17 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { renewalsApi } from '../api/client.js';
 import Navbar from '../components/Navbar.jsx';
-import { BILLING_CYCLES, RENEWAL_TYPES } from '../utils/format.js';
+import StatusBadge from '../components/StatusBadge.jsx';
+import { AlertCircleIcon } from '../components/Icons.jsx';
+import {
+  BILLING_CYCLES,
+  RENEWAL_TYPES,
+  computeAnnualizedCost,
+  computePreviewStatus,
+  formatCurrency,
+  formatRelativeExpiry,
+  formatTypeLabel,
+} from '../utils/format.js';
 
 const EMPTY_FORM = {
   name: '',
@@ -86,7 +96,7 @@ export default function RenewalFormPage() {
     if (form.name.trim().length < 2) nextFields.name = 'Name must be at least 2 characters';
     if (form.name.trim().length > 100) nextFields.name = 'Name must be at most 100 characters';
     if (form.vendor.trim().length > 100) nextFields.vendor = 'Vendor must be at most 100 characters';
-    if (form.owner.trim().length < 2) nextFields.owner = 'Owner must be at least 2 characters';
+    if (form.owner.trim().length < 2) nextFields.owner = 'Owner is required (min 2 characters)';
     if (form.owner.trim().length > 50) nextFields.owner = 'Owner must be at most 50 characters';
 
     const parsedCost = form.cost === '' ? 0 : Number(form.cost);
@@ -139,131 +149,183 @@ export default function RenewalFormPage() {
     }
   }
 
+  const previewStatus = computePreviewStatus(form.expiryDate);
+  const annualized = computeAnnualizedCost(
+    form.cost === '' ? 0 : Number(form.cost),
+    form.billingCycle
+  );
+
   return (
     <div className="app-shell">
-      <Navbar />
+      <Navbar backTo="/" backLabel="Dashboard" title={isEdit ? 'Edit renewal' : 'Add renewal'} />
       <main className="container page-content">
-        <div className="form-page-wrap">
-          <div className="page-header">
-            <div>
-              <h1>{isEdit ? 'Edit renewal' : 'Add renewal'}</h1>
-              <p className="page-subtitle">
-                {isEdit
-                  ? 'Update renewal details and expiry information.'
-                  : 'Track a new domain, SSL certificate, cloud service, or license.'}
-              </p>
-            </div>
-            <Link to="/" className="btn btn-secondary">
-              Back to dashboard
-            </Link>
+        <div className="page-header">
+          <div>
+            <span className="eyebrow">Record configuration</span>
+            <h1>{isEdit ? 'Edit renewal' : 'Add renewal'}</h1>
+            <p className="page-subtitle">
+              {isEdit
+                ? 'Update renewal ownership, schedule, and expiry date.'
+                : 'Register a domain, SSL certificate, cloud subscription, or software licence.'}
+            </p>
           </div>
+        </div>
 
-          {loading ? (
-            <div className="panel table-state" role="status" aria-live="polite">
-              Loading renewal details...
+        {loading ? (
+          <div className="panel skeleton-rows" role="status" aria-live="polite" aria-label="Loading renewal details">
+            <div className="skeleton-block skeleton-row" />
+            <div className="skeleton-block skeleton-row" />
+            <div className="skeleton-block skeleton-row" />
+          </div>
+        ) : loadError ? (
+          <div className="state-box state-error" style={{ maxWidth: '100%' }} role="alert">
+            <p>{loadError}</p>
+            <div className="state-actions">
+              <Link to="/" className="btn btn-secondary">
+                Back to dashboard
+              </Link>
             </div>
-          ) : loadError ? (
-            <div className="state-box state-error form-error-box" role="alert">
-              <p>{loadError}</p>
-              <div className="state-actions">
-                <Link to="/" className="btn btn-secondary">
-                  Back to dashboard
-                </Link>
-              </div>
-            </div>
-          ) : (
-            <section className="panel form-card">
+          </div>
+        ) : (
+          <div className="form-layout">
+            <form onSubmit={handleSubmit} noValidate className="form-sections">
               {error && (
                 <div className="alert alert-error" role="alert">
-                  <span>{error}</span>
+                  <div className="alert-body">
+                    <span className="alert-icon">
+                      <AlertCircleIcon size={16} />
+                    </span>
+                    <span className="alert-title">{error}</span>
+                  </div>
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} noValidate className="form-stack">
-                <div className="form-field">
-                  <label htmlFor="renewal-name">Name *</label>
-                  <input
-                    id="renewal-name"
-                    name="name"
-                    type="text"
-                    value={form.name}
-                    onChange={handleChange}
-                    placeholder="e.g., frigga.cloud domain"
-                    aria-invalid={Boolean(fields.name)}
-                    required
-                  />
-                  {fields.name && <p className="field-error">{fields.name}</p>}
+              <section className="section-card">
+                <div className="section-card-head">
+                  <h2>Details</h2>
+                  <span className="eyebrow">01 · Identity</span>
                 </div>
 
-                <div className="form-grid-2">
+                <div className="form-stack">
                   <div className="form-field">
-                    <label htmlFor="renewal-type">Type *</label>
-                    <select
-                      id="renewal-type"
-                      name="type"
-                      value={form.type}
-                      onChange={handleChange}
-                      aria-invalid={Boolean(fields.type)}
-                    >
-                      {RENEWAL_TYPES.map((item) => (
-                        <option key={item.value} value={item.value}>
-                          {item.label}
-                        </option>
-                      ))}
-                    </select>
-                    {fields.type && <p className="field-error">{fields.type}</p>}
-                  </div>
-
-                  <div className="form-field">
-                    <label htmlFor="renewal-vendor">Vendor</label>
+                    <label htmlFor="renewal-name">Name</label>
                     <input
-                      id="renewal-vendor"
-                      name="vendor"
+                      id="renewal-name"
+                      name="name"
                       type="text"
-                      value={form.vendor}
+                      value={form.name}
                       onChange={handleChange}
-                      placeholder="e.g., Cloudflare, AWS"
-                      aria-invalid={Boolean(fields.vendor)}
+                      placeholder="e.g. api.company.com certificate"
+                      aria-invalid={Boolean(fields.name)}
+                      required
                     />
-                    {fields.vendor && <p className="field-error">{fields.vendor}</p>}
+                    {fields.name && (
+                      <p className="field-error">
+                        <AlertCircleIcon size={13} />
+                        {fields.name}
+                      </p>
+                    )}
                   </div>
-                </div>
 
-                <div className="form-grid-2">
+                  <div className="form-grid-2">
+                    <div className="form-field">
+                      <label htmlFor="renewal-type">Type</label>
+                      <select
+                        id="renewal-type"
+                        name="type"
+                        value={form.type}
+                        onChange={handleChange}
+                        aria-invalid={Boolean(fields.type)}
+                      >
+                        {RENEWAL_TYPES.map((item) => (
+                          <option key={item.value} value={item.value}>
+                            {item.label}
+                          </option>
+                        ))}
+                      </select>
+                      {fields.type && (
+                        <p className="field-error">
+                          <AlertCircleIcon size={13} />
+                          {fields.type}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="form-field">
+                      <label htmlFor="renewal-vendor">Vendor</label>
+                      <input
+                        id="renewal-vendor"
+                        name="vendor"
+                        type="text"
+                        value={form.vendor}
+                        onChange={handleChange}
+                        placeholder="e.g. DigiCert, AWS, Cloudflare"
+                        aria-invalid={Boolean(fields.vendor)}
+                      />
+                      {fields.vendor && (
+                        <p className="field-error">
+                          <AlertCircleIcon size={13} />
+                          {fields.vendor}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
                   <div className="form-field">
-                    <label htmlFor="renewal-owner">Owner *</label>
+                    <label htmlFor="renewal-owner">Owner</label>
                     <input
                       id="renewal-owner"
                       name="owner"
                       type="text"
                       value={form.owner}
                       onChange={handleChange}
-                      placeholder="Person responsible"
+                      placeholder="Person responsible (e.g. Arjun)"
                       aria-invalid={Boolean(fields.owner)}
                       required
                     />
-                    {fields.owner && <p className="field-error">{fields.owner}</p>}
-                  </div>
-
-                  <div className="form-field">
-                    <label htmlFor="renewal-cost">Cost (INR)</label>
-                    <input
-                      id="renewal-cost"
-                      name="cost"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={form.cost}
-                      onChange={handleChange}
-                      aria-invalid={Boolean(fields.cost)}
-                    />
-                    {fields.cost && <p className="field-error">{fields.cost}</p>}
+                    {fields.owner && (
+                      <p className="field-error">
+                        <AlertCircleIcon size={13} />
+                        {fields.owner}
+                      </p>
+                    )}
                   </div>
                 </div>
+              </section>
 
-                <div className="form-grid-2">
+              <section className="section-card">
+                <div className="section-card-head">
+                  <h2>Billing</h2>
+                  <span className="eyebrow">02 · Schedule</span>
+                </div>
+
+                <div className="form-grid-3">
                   <div className="form-field">
-                    <label htmlFor="renewal-cycle">Billing cycle *</label>
+                    <label htmlFor="renewal-cost">Cost (₹)</label>
+                    <div className="input-wrap">
+                      <span className="input-prefix-icon">₹</span>
+                      <input
+                        id="renewal-cost"
+                        name="cost"
+                        type="number"
+                        className="has-prefix"
+                        min="0"
+                        step="0.01"
+                        value={form.cost}
+                        onChange={handleChange}
+                        aria-invalid={Boolean(fields.cost)}
+                      />
+                    </div>
+                    {fields.cost && (
+                      <p className="field-error">
+                        <AlertCircleIcon size={13} />
+                        {fields.cost}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="form-field">
+                    <label htmlFor="renewal-cycle">Billing cycle</label>
                     <select
                       id="renewal-cycle"
                       name="billingCycle"
@@ -277,11 +339,16 @@ export default function RenewalFormPage() {
                         </option>
                       ))}
                     </select>
-                    {fields.billingCycle && <p className="field-error">{fields.billingCycle}</p>}
+                    {fields.billingCycle && (
+                      <p className="field-error">
+                        <AlertCircleIcon size={13} />
+                        {fields.billingCycle}
+                      </p>
+                    )}
                   </div>
 
                   <div className="form-field">
-                    <label htmlFor="renewal-expiry">Expiry date *</label>
+                    <label htmlFor="renewal-expiry">Expiry date</label>
                     <input
                       id="renewal-expiry"
                       name="expiryDate"
@@ -291,42 +358,107 @@ export default function RenewalFormPage() {
                       aria-invalid={Boolean(fields.expiryDate)}
                       required
                     />
-                    {fields.expiryDate && <p className="field-error">{fields.expiryDate}</p>}
+                    {fields.expiryDate && (
+                      <p className="field-error">
+                        <AlertCircleIcon size={13} />
+                        {fields.expiryDate}
+                      </p>
+                    )}
                   </div>
+                </div>
+              </section>
+
+              <section className="section-card">
+                <div className="section-card-head">
+                  <h2>Notes</h2>
+                  <span className="eyebrow">03 · Runbook</span>
                 </div>
 
                 <div className="form-field">
-                  <label htmlFor="renewal-notes">Notes</label>
+                  <label htmlFor="renewal-notes">Operational notes</label>
                   <textarea
                     id="renewal-notes"
                     name="notes"
                     rows={3}
                     value={form.notes}
                     onChange={handleChange}
-                    placeholder="Account ID, auto-renew status, or team notes (max 500 characters)"
+                    placeholder="Account alias, renewal approval steps, or billing details (max 500 chars)..."
                     aria-invalid={Boolean(fields.notes)}
                   />
-                  {fields.notes && <p className="field-error">{fields.notes}</p>}
+                  {fields.notes && (
+                    <p className="field-error">
+                      <AlertCircleIcon size={13} />
+                      {fields.notes}
+                    </p>
+                  )}
+                </div>
+              </section>
+
+              <div className="form-actions">
+                <Link to="/" className="btn btn-secondary">
+                  Cancel
+                </Link>
+                <button type="submit" className="btn btn-primary" disabled={submitting}>
+                  {submitting ? 'Saving...' : isEdit ? 'Save changes' : 'Save renewal'}
+                </button>
+              </div>
+            </form>
+
+            <aside className="telemetry-card" aria-label="Live telemetry preview">
+              <div className="telemetry-head">
+                <span className="eyebrow">Alert telemetry preview</span>
+                <span className="telemetry-dot" aria-hidden="true" />
+              </div>
+
+              <div className="telemetry-body">
+                <div>
+                  <span className="eyebrow">Item</span>
+                  <h3 className="telemetry-item-name">
+                    {form.name.trim() || 'Untitled renewal'}
+                  </h3>
+                  <p className="telemetry-item-sub">
+                    {formatTypeLabel(form.type)} · {form.vendor.trim() || 'Vendor pending'}
+                  </p>
                 </div>
 
-                <div className="form-actions">
-                  <Link to="/" className="btn btn-secondary">
-                    Cancel
-                  </Link>
-                  <button type="submit" className="btn btn-primary" disabled={submitting}>
-                    {submitting
-                      ? isEdit
-                        ? 'Saving...'
-                        : 'Creating...'
-                      : isEdit
-                        ? 'Save changes'
-                        : 'Add renewal'}
-                  </button>
+                <div className="telemetry-row">
+                  <span className="eyebrow">Computed status</span>
+                  {previewStatus ? (
+                    <StatusBadge status={previewStatus} />
+                  ) : (
+                    <span className="cell-secondary">Pending date</span>
+                  )}
                 </div>
-              </form>
-            </section>
-          )}
-        </div>
+
+                <div className="telemetry-row">
+                  <span className="eyebrow">Expiry countdown</span>
+                  <span
+                    className={`telemetry-countdown ${
+                      previewStatus ? `expiry-rel-${previewStatus}` : ''
+                    }`}
+                  >
+                    {form.expiryDate ? formatRelativeExpiry(form.expiryDate) : '—'}
+                  </span>
+                </div>
+
+                <div className="telemetry-row">
+                  <span className="eyebrow">Annualized cost</span>
+                  <span className="telemetry-cost">
+                    {form.billingCycle === 'one-time'
+                      ? 'Excluded'
+                      : `${formatCurrency(annualized)} / yr`}
+                  </span>
+                </div>
+
+                <p className="telemetry-note">
+                  Status is computed automatically from the expiry date in UTC: before today is{' '}
+                  <strong>expired</strong>, 0–30 days is <strong>due soon</strong>, and 31+ days is{' '}
+                  <strong>active</strong>.
+                </p>
+              </div>
+            </aside>
+          </div>
+        )}
       </main>
     </div>
   );

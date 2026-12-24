@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import AuthLayout from '../components/AuthLayout.jsx';
+import { AlertCircleIcon, EyeIcon, EyeOffIcon, MailIcon } from '../components/Icons.jsx';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -11,6 +13,7 @@ export default function LoginPage() {
   const [form, setForm] = useState({ email: '', password: '' });
   const [fields, setFields] = useState({});
   const [error, setError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   function handleChange(event) {
@@ -50,61 +53,86 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="auth-layout">
+    <AuthLayout mode="login">
       <section className="auth-card" aria-labelledby="login-heading">
-        <div className="auth-header">
-          <h1 id="login-heading">Sign in</h1>
-          <p>Track domains, SSL certificates, and cloud subscriptions in one place.</p>
-        </div>
-
-        {error && (
-          <div className="alert alert-error" role="alert">
-            {error}
-          </div>
-        )}
+        <h1 id="login-heading">Sign in to console</h1>
+        <p className="auth-card-subtitle">Enter your credentials to view upcoming renewals.</p>
 
         <form onSubmit={handleSubmit} noValidate className="form-stack">
           <div className="form-field">
             <label htmlFor="login-email">Email</label>
-            <input
-              id="login-email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              value={form.email}
-              onChange={handleChange}
-              placeholder="you@company.com"
-              aria-invalid={Boolean(fields.email)}
-              required
-            />
-            {fields.email && <p className="field-error">{fields.email}</p>}
+            <div className="input-wrap">
+              <span className="input-prefix-icon">
+                <MailIcon size={15} />
+              </span>
+              <input
+                id="login-email"
+                name="email"
+                type="email"
+                className="has-prefix"
+                autoComplete="email"
+                value={form.email}
+                onChange={handleChange}
+                placeholder="you@company.com"
+                aria-invalid={Boolean(fields.email)}
+                required
+              />
+            </div>
+            {fields.email && (
+              <p className="field-error">
+                <AlertCircleIcon size={13} />
+                {fields.email}
+              </p>
+            )}
           </div>
 
           <div className="form-field">
             <label htmlFor="login-password">Password</label>
-            <input
-              id="login-password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              value={form.password}
-              onChange={handleChange}
-              placeholder="Your password"
-              aria-invalid={Boolean(fields.password)}
-              required
-            />
-            {fields.password && <p className="field-error">{fields.password}</p>}
+            <div className="input-wrap">
+              <input
+                id="login-password"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                className="has-suffix"
+                autoComplete="current-password"
+                value={form.password}
+                onChange={handleChange}
+                placeholder="Your password"
+                aria-invalid={Boolean(fields.password || error)}
+                required
+              />
+              <button
+                type="button"
+                className="input-action-btn"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? <EyeOffIcon size={15} /> : <EyeIcon size={15} />}
+              </button>
+            </div>
+            {fields.password && (
+              <p className="field-error">
+                <AlertCircleIcon size={13} />
+                {fields.password}
+              </p>
+            )}
+            {error && (
+              <p className="field-error" role="alert">
+                <AlertCircleIcon size={13} />
+                {error}
+              </p>
+            )}
           </div>
 
           <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
-            {submitting ? 'Signing in...' : 'Sign in'}
+            {submitting ? 'Signing in...' : 'Log in'}
           </button>
         </form>
 
         <p className="auth-footer">
-          Don&apos;t have an account? <Link to="/register">Create one</Link>
+          New to Renewal Tracker? <Link to="/register">Register</Link>
         </p>
       </section>
-    </main>
+    </AuthLayout>
   );
 }
