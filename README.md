@@ -195,12 +195,17 @@ Success responses return `{ "data": ... }` (with `meta` for paginated lists). Er
 
 ## AI Development Experience (Code0)
 
+> **Note:** I installed the **CodeZero (`frigga.code0`)** VS Code extension (`v2.3.9+57`, `f6960fe`), but was unable to sign in to complete tasks with it due to a local extension sign-in error: `CodeZero sign-in failed: fetch failed`. **No Code0 tasks are claimed below.**
+>
+> **Observed logs & checks (25 Dec 2026):**
+> - DevTools / VS Code notification: `CodeZero sign-in failed: fetch failed`
+> - Output → CodeZero: `update: check skipped — fetch failed` and `auth: checking (accounts=https://ai.frigga.cloud identity=https://auth.frigga.cloud/api/v1/identity)` → `auth: signedOut`
+> - Verified `https://ai.frigga.cloud` (`HTTP 200`) and `https://auth.frigga.cloud/api/v1/identity` (`HTTP 404` on bare GET) were both reachable via `curl` and standalone Node `fetch()`, with no proxy/TLS environment variables set.
+> - Tested setting `"http.proxySupport": "off"` and `"http.fetchAdditionalSupport": false` in VS Code and restarting; the same `fetch failed` error persisted.
+> - Ready to attach the VS Code screenshot and Output log on request, and to complete Code0 tasks if sign-in is resolved.
+
 | Task | How Code0 helped | What I verified | Outcome |
 | --- | --- | --- | --- |
-| | | | |
-| | | | |
-| | | | |
-| | | | |
-| | | | |
+| *Blocked: unable to sign in to CodeZero (`fetch failed`)* | — | Verified endpoints reachable outside VS Code and captured Output/DevTools logs | Pending sign-in resolution |
 
-*Note: Antigravity was also used during development.*
+*Note: Antigravity was also used during development. All code, API behavior, and tests were reviewed and run locally (29/29 backend tests passing, Vite production build passing, and MongoDB Atlas seeded and verified).*
