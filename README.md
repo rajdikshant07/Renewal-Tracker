@@ -202,7 +202,9 @@ Success responses return `{ "data": ... }` (with `meta` for paginated lists). Er
 > - Output → CodeZero: `update: check skipped — fetch failed` and `auth: checking (accounts=https://ai.frigga.cloud identity=https://auth.frigga.cloud/api/v1/identity)` → `auth: signedOut`
 > - Verified `https://ai.frigga.cloud` (`HTTP 200`) and `https://auth.frigga.cloud/api/v1/identity` (`HTTP 404` on bare GET) were both reachable via `curl` and standalone Node `fetch()`, with no proxy/TLS environment variables set.
 > - Tested setting `"http.proxySupport": "off"` and `"http.fetchAdditionalSupport": false` in VS Code and restarting; the same `fetch failed` error persisted.
-> - Ready to attach the VS Code screenshot and Output log on request, and to complete Code0 tasks if sign-in is resolved.
+> - Ready to share the full Output log on request, and to complete Code0 tasks if sign-in is resolved.
+
+![CodeZero sign-in failed: fetch failed in VS Code](docs/screenshots/codezero-error.png)
 
 | Task | How Code0 helped | What I verified | Outcome |
 | --- | --- | --- | --- |
