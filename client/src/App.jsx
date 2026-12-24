@@ -4,6 +4,7 @@ import ProtectedRoute from './components/ProtectedRoute.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
+import RenewalFormPage from './pages/RenewalFormPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 
 function PublicOnlyRoute({ children }) {
@@ -50,6 +51,22 @@ export default function App() {
         element={
           <ProtectedRoute>
             <DashboardPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/renewals/new"
+        element={
+          <ProtectedRoute>
+            <RenewalFormPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/renewals/:id/edit"
+        element={
+          <ProtectedRoute>
+            <RenewalFormPage />
           </ProtectedRoute>
         }
       />
