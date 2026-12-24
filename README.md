@@ -9,7 +9,8 @@ Small engineering and operations teams frequently miss renewals for domains, SSL
 ## Features
 
 - **Authentication:** Register, login, and session persistence with JWT (`bcryptjs` password hashing and rate-limited auth routes).
-- **Dashboard & Summary Cards:** Shows counts for **Expired**, **Due soon (30 days)**, **Active**, and **Yearly cost** (`monthly × 12 + yearly`, excluding `one-time`).
+- **Dashboard & Summary Cards:** Shows counts for **Expired**, **Due soon (30 days)**, **Active**, and **Yearly cost** (`monthly × 12 + yearly`, excluding `one-time`), plus a **Next up · Urgency queue** highlighting the top 3 urgent renewals.
+- **Light & Dark Mode:** Toggleable daylight ice-blue and dusk-slate navy themes saved in `localStorage`.
 - **Computed Status (Never Stored):** Every expiry date is normalized to UTC midnight and compared against today's UTC date via a single shared utility:
   - `expired`: before today
   - `due-soon`: today through day 30 (inclusive)
@@ -169,10 +170,17 @@ Success responses return `{ "data": ... }` (with `meta` for paginated lists). Er
 
 ## Screenshots
 
-- *Placeholder: Login & Register screens*
-- *Placeholder: Dashboard with summary cards, filters, and status badges*
-- *Placeholder: Add / Edit Renewal form & Delete confirmation modal*
-- *Placeholder: Mobile responsive view*
+### Login
+![Login screen](docs/screenshots/login.png)
+
+### Dashboard
+![Dashboard with urgency queue, filters, runway indicators, and status badges](docs/screenshots/dashboard.png)
+
+### Add / Edit Renewal
+![Add renewal form with live alert telemetry preview](docs/screenshots/renewal-form.png)
+
+### Mobile View (Dark Mode)
+![Mobile responsive dashboard in dark mode](docs/screenshots/mobile.png)
 
 ## Known Limitations & Design Trade-offs
 
