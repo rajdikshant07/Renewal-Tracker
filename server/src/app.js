@@ -3,6 +3,7 @@ import helmet from 'helmet';
 import cors from 'cors';
 import healthRoutes from './routes/healthRoutes.js';
 import { createAuthRoutes } from './routes/authRoutes.js';
+import renewalRoutes from './routes/renewalRoutes.js';
 import { notFoundHandler, errorHandler } from './middleware/errorHandler.js';
 
 export function createApp({ clientOrigin, authRateLimitMax } = {}) {
@@ -18,6 +19,7 @@ export function createApp({ clientOrigin, authRateLimitMax } = {}) {
 
   app.use('/api', healthRoutes);
   app.use('/api/auth', createAuthRoutes({ authRateLimitMax }));
+  app.use('/api/renewals', renewalRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
